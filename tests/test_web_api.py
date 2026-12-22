@@ -142,6 +142,7 @@ def test_semantic_layer_understands_synonyms(client):
 def test_accept_turns_near_into_correct(client):
     """「这个也算对」：用户自己判定算对，就按近义对记录，不记错。"""
     from core.models import Word
+    from core.memory_store import get_word_memory
     from core.word_repo import create, get_by_id
 
     wid = create(Word(word="address", meaning="vt. 发表(演说或讲话)；对付；写地址"))
@@ -159,6 +160,17 @@ def test_accept_turns_near_into_correct(client):
     w = get_by_id(wid)
     assert w.correct_count == 1
     assert w.wrong_count == 0
+    profile = get_word_memory("address")
+    assert len(profile["accepted_synonyms"]) == 1
+    assert profile["accepted_synonyms"][0]["answer"] == "写地扯"
+    assert profile["accepted_synonyms"][0]["sense"] == "写地址"
+
+    repeated = client.post(
+        "/api/answer", json={"id": wid, "answer": "写地扯"}
+    ).get_json()
+    assert repeated["level"] == "synonym"
+    assert repeated["correct"] is True
+    assert repeated["recorded"] is True
 
 
 def test_answer_text_is_logged(client):

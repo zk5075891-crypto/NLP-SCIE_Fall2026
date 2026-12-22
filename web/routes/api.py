@@ -754,13 +754,17 @@ def answer():
             }
         )
 
-    result = grading.compare(text, word.meaning)
+    word_memory = memory_store.get_word_memory(word.word) or {}
+    result = grading.compare(
+        text, word.meaning, word_memory.get("accepted_synonyms")
+    )
     accept = _to_bool(data.get("accept", False))
 
     # 用户自己判定「我这个说法也算对」：不按答错处理，按近义对记录。
     # 词典释义永远补不全同义说法，最后一票交给答题的人。
     level = result.level
-    if level in ("near", "wrong") and accept:
+    user_accepted = level in ("near", "wrong") and accept
+    if user_accepted:
         level = "synonym"
 
     payload = result.to_dict()
@@ -845,6 +849,10 @@ def answer():
     # 记忆模型（外部记忆存储 + 更新逻辑）：把这次对错写入记忆档案。
     # 只记对错计数与权重/EMA（有界窗口），不把原文塞进档案 —— 原文留在 study_logs。
     memory_update.update_word_memory(word.word, correct, quality)
+    if user_accepted:
+        memory_update.remember_accepted_synonyms(
+            word.word, grading.split_input(text), result.best_sense
+        )
     global_profile = memory_store.get_global_profile() or memory_store.default_global_profile()
     global_profile = memory_update.update_global_profile(global_profile, correct)
     memory_store.upsert(memory_store.GLOBAL_SCOPE, memory_store.GLOBAL_KEY, global_profile)

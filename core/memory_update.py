@@ -15,6 +15,7 @@ from core.memory_store import (
     WEIGHT_WRONG,
     mastery_level,
 )
+from core.grading import normalize
 
 
 def _now() -> str:
@@ -52,6 +53,49 @@ def update_word_memory(word: str, result: bool, quality: int) -> dict:
         word
     )
     profile = _apply_result(profile, result, quality)
+    memory_store.upsert(memory_store.WORD_SCOPE, word, profile)
+    return profile
+
+
+def remember_accepted_synonyms(word: str, answers: list[str], sense: str) -> dict:
+    """保存用户确认可接受的答案，并关联到该单词的标准义项。"""
+    profile = memory_store.get_word_memory(word) or memory_store.default_word_profile(
+        word
+    )
+    relations = profile.get("accepted_synonyms")
+    if not isinstance(relations, list):
+        relations = []
+
+    normalized_sense = normalize(sense)
+    if not normalized_sense:
+        return profile
+
+    for answer in answers:
+        normalized_answer = normalize(answer)
+        if not normalized_answer:
+            continue
+        relation = next(
+            (
+                item
+                for item in relations
+                if isinstance(item, dict)
+                and item.get("answer") == normalized_answer
+                and item.get("sense") == normalized_sense
+            ),
+            None,
+        )
+        if relation is None:
+            relations.append(
+                {
+                    "answer": normalized_answer,
+                    "sense": normalized_sense,
+                    "ts": _now(),
+                }
+            )
+        else:
+            relation["ts"] = _now()
+
+    profile["accepted_synonyms"] = relations
     memory_store.upsert(memory_store.WORD_SCOPE, word, profile)
     return profile
 

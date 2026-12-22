@@ -63,6 +63,16 @@ def test_rebuild_from_logs(tmp_db):
     word_create(
         Word(word="apple", meaning="苹果", correct_count=2, wrong_count=1, mastered=0)
     )
+    upsert(
+        "word",
+        "apple",
+        {
+            "word": "apple",
+            "accepted_synonyms": [
+                {"answer": "苹果子", "sense": "苹果", "ts": "2026-01-01T10:00:00"}
+            ],
+        },
+    )
     log_create(StudyLog(word="apple", quality=4, remembered=1, ts="2026-01-01T10:00:00"))
     log_create(StudyLog(word="apple", quality=0, remembered=0, ts="2026-01-02T10:00:00"))
 
@@ -85,6 +95,9 @@ def test_rebuild_from_logs(tmp_db):
     assert len(wm["recent"]) == 2
     # weight：初始 1.0，答对 -0.5，答错 +1.0 → 1.5
     assert wm["weight"] == 1.5
+    assert wm["accepted_synonyms"] == [
+        {"answer": "苹果子", "sense": "苹果", "ts": "2026-01-01T10:00:00"}
+    ]
     # ema：0.2*1 + 0.8*0 = 0.2；再 0.2*0 + 0.8*0.2 = 0.16
     assert wm["ema_accuracy"] == 0.16
 

@@ -384,7 +384,11 @@ def _diff_chars(yours: str, sense: str) -> tuple[list[str], list[str], list[str]
     return common, missing, extra
 
 
-def compare(answer: str | None, meaning: str | None) -> GradeResult:
+def compare(
+    answer: str | None,
+    meaning: str | None,
+    accepted_synonyms: list[dict] | None = None,
+) -> GradeResult:
     """核心判分：返回三档结果 + 差异明细。"""
     _ensure_fresh()
 
@@ -423,6 +427,27 @@ def compare(answer: str | None, meaning: str | None) -> GradeResult:
             best_sense=hit[0],
             notes=notes,
         )
+
+    for token in tokens:
+        for relation in accepted_synonyms or []:
+            if not isinstance(relation, dict):
+                continue
+            accepted_answer = normalize(relation.get("answer"))
+            accepted_sense = normalize(relation.get("sense"))
+            if token == accepted_answer and accepted_sense in senses:
+                return GradeResult(
+                    level="synonym",
+                    hit=[accepted_sense],
+                    missed=[s for s in senses if s != accepted_sense],
+                    senses=senses,
+                    closeness=0.95,
+                    your_tokens=tokens,
+                    best_input=token,
+                    best_sense=accepted_sense,
+                    notes=[
+                        f"你之前确认过「{token}」对应「{accepted_sense}」，算通过"
+                    ],
+                )
 
     # 词义对、只是说法不同：命中同义词组，算通过但提示标准释义
     syn_pairs: list[tuple[str, str]] = []

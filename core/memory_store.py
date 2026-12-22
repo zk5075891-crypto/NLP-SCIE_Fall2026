@@ -75,6 +75,7 @@ def default_word_profile(word: str) -> dict:
         "mastery_level": "new",
         "last_quality": 0,
         "recent": [],
+        "accepted_synonyms": [],
     }
 
 
@@ -117,7 +118,11 @@ def rebuild_from_logs() -> dict:
         by_word.setdefault(log.word, []).append(log)
 
     for w in words:
-        upsert(WORD_SCOPE, w.word, _build_word_profile(w, by_word.get(w.word, [])))
+        profile = _build_word_profile(w, by_word.get(w.word, []))
+        existing = get_word_memory(w.word)
+        if existing and isinstance(existing.get("accepted_synonyms"), list):
+            profile["accepted_synonyms"] = existing["accepted_synonyms"]
+        upsert(WORD_SCOPE, w.word, profile)
 
     return {"words": len(words), "global": True}
 
