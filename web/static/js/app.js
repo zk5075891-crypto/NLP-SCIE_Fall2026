@@ -1056,23 +1056,8 @@ function fillAiConfig(s) {
   if ($("ai-key")) $("ai-key").value = s.llm_api_key || "";
 }
 
-// Key 填错最常见就是抄了列表里打码的那串，先挡一道
-function checkAiKey(key) {
-  if (!key) return "";
-  if (key.includes("*")) return "这串带星号，是列表里打码的显示值，不是真 Key";
-  if (!key.startsWith("sk-")) return "Key 一般以 sk- 开头，看看有没有多复制别的内容";
-  if (key.length < 20) return `这串只有 ${key.length} 个字符，真 Key 一般三十多个`;
-  return "";
-}
-
 async function saveAiConfig(payload) {
   const fb = $("ai-feedback");
-  const bad = checkAiKey(payload.key || "");
-  if (bad) {
-    fb.textContent = bad + "。点右上「创建 API key」新建一个，弹窗里复制完整的。";
-    fb.className = "quiz-feedback bad";
-    return false;
-  }
   try {
     const res = await fetch("/api/settings", {
       method: "PUT",

@@ -169,12 +169,12 @@ D:\Anaconda3\python.exe -m pip install -r requirements.txt
 
 ### 接大模型
 
-设置里存 `api_keys`（JSON），三个字段：`base_url` / `model` / `key`，OpenAI 兼容格式即可。
+设置页可自定义 `llm_base_url`、`llm_model` 和 `llm_api_key`。接口需兼容 OpenAI Chat Completions 格式（`/chat/completions`）；仅修改 Base URL 和模型名不能让原生 Gemini 等不同协议直接兼容。
 
 - 配了 key：`POST /api/explain` 调 `/chat/completions`，返回 `source: "llm"`
 - 没配 key：同一条记忆走本地模板生成三句话，返回 `source: "local"`，界面照常能用
 - 两种情况都会把 prompt 原样返回，界面上「看看喂给模型的记忆」能展开
-- 填完点「测一下」会先存再发一句极短的请求，通了就显示模型回的话，不通会说原因（401 是 Key 错，404 是地址错，429 是余额或限流）
+- 填完点「测一下」会先存再发一句极短的请求，通了就显示模型回的话；401 通常是 Key/权限问题，404 可能是接口路径或模型名不匹配，429 通常是额度或限流
 
 ### 复习题目（用它造句）
 
