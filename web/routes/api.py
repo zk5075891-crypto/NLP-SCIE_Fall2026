@@ -1187,7 +1187,7 @@ def set_clock():
 
 @bp.get("/synonyms")
 def get_synonyms():
-    """读自定义近义词表原文 + 统计。"""
+    """读全局近义词表、用户确认的单词级近义词和统计。"""
     text = grading.load_external_text()
     extra = len(grading.parse_group_lines(text))
     info = semantic.stats()
@@ -1197,6 +1197,7 @@ def get_synonyms():
             "extra_groups": extra,
             "builtin_groups": len(grading.SYNONYM_GROUPS),
             "total_groups": len(grading.SYNONYM_GROUPS) + extra,
+            "accepted_synonyms": memory_store.get_accepted_synonyms(),
             "cilin": info,
         }
     )
@@ -1221,6 +1222,33 @@ def save_synonyms():
             "total_groups": len(grading.SYNONYM_GROUPS) + extra,
         }
     )
+
+
+@bp.put("/synonyms/accepted")
+def edit_accepted_synonym():
+    data = request.get_json(silent=True) or {}
+    word = str(data.get("word") or "").strip()
+    answer = str(data.get("answer") or "").strip()
+    sense = str(data.get("sense") or "").strip()
+    replacement = str(data.get("replacement") or "").strip()
+    if not all((word, answer, sense, replacement)):
+        return jsonify({"error": "单词、原答案、对应释义和新答案都不能为空"}), 400
+    if not memory_update.edit_accepted_synonym(word, answer, sense, replacement):
+        return jsonify({"error": "找不到要修改的单词级近义词"}), 404
+    return jsonify({"accepted_synonyms": memory_store.get_accepted_synonyms()})
+
+
+@bp.delete("/synonyms/accepted")
+def remove_accepted_synonym():
+    data = request.get_json(silent=True) or {}
+    word = str(data.get("word") or "").strip()
+    answer = str(data.get("answer") or "").strip()
+    sense = str(data.get("sense") or "").strip()
+    if not all((word, answer, sense)):
+        return jsonify({"error": "单词、答案和对应释义不能为空"}), 400
+    if not memory_update.delete_accepted_synonym(word, answer, sense):
+        return jsonify({"error": "找不到要删除的单词级近义词"}), 404
+    return jsonify({"accepted_synonyms": memory_store.get_accepted_synonyms()})
 
 
 # ---------------- 离线词典查询 ----------------

@@ -62,6 +62,37 @@ def get_word_memory(word: str) -> dict | None:
     return get(WORD_SCOPE, word)
 
 
+def get_accepted_synonyms() -> list[dict]:
+    """列出所有单词档案中的用户确认答案及其对应义项。"""
+    with closing(get_connection()) as conn:
+        rows = conn.execute(
+            "SELECT key, payload FROM memory_state WHERE scope = ? ORDER BY key",
+            (WORD_SCOPE,),
+        ).fetchall()
+
+    result = []
+    for row in rows:
+        try:
+            profile = json.loads(row["payload"])
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if not isinstance(profile, dict):
+            continue
+        relations = profile.get("accepted_synonyms")
+        if not isinstance(relations, list):
+            continue
+        for relation in relations:
+            if not isinstance(relation, dict):
+                continue
+            answer = str(relation.get("answer") or "").strip()
+            sense = str(relation.get("sense") or "").strip()
+            if answer and sense:
+                result.append(
+                    {"word": row["key"], "answer": answer, "sense": sense}
+                )
+    return result
+
+
 # ---------------------------------------------------------------------------
 # 默认档案
 # ---------------------------------------------------------------------------

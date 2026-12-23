@@ -1368,6 +1368,98 @@ if ($("clock-tomorrow")) {
 
 /* ================= 自定义近义词表 ================= */
 
+function renderAcceptedSynonyms(items) {
+  const body = $("syn-accepted-body");
+  const wrap = $("syn-accepted-wrap");
+  const empty = $("syn-accepted-empty");
+  if (!body || !wrap || !empty) return;
+
+  body.textContent = "";
+  const rows = Array.isArray(items) ? items : [];
+  for (const item of rows) {
+    const row = document.createElement("tr");
+    const wordCell = document.createElement("td");
+    wordCell.textContent = item.word || "";
+    row.appendChild(wordCell);
+
+    const answerCell = document.createElement("td");
+    const editor = document.createElement("div");
+    editor.className = "field synonym-edit-field";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = item.answer || "";
+    input.setAttribute("aria-label", `${item.word || ""} 的确认答案`);
+    editor.appendChild(input);
+    answerCell.appendChild(editor);
+    row.appendChild(answerCell);
+
+    const senseCell = document.createElement("td");
+    senseCell.textContent = item.sense || "";
+    row.appendChild(senseCell);
+
+    const actions = document.createElement("td");
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "btn btn-sm";
+    save.textContent = "保存";
+    save.addEventListener("click", () => {
+      saveAcceptedSynonym(item, input.value.trim());
+    });
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "btn btn-sm btn-danger";
+    remove.textContent = "删除";
+    remove.addEventListener("click", () => {
+      deleteAcceptedSynonym(item);
+    });
+    actions.append(save, remove);
+    row.appendChild(actions);
+    body.appendChild(row);
+  }
+  wrap.hidden = rows.length === 0;
+  empty.hidden = rows.length > 0;
+}
+
+async function changeAcceptedSynonym(method, item, replacement) {
+  const feedback = $("syn-feedback");
+  const payload = {
+    word: item.word,
+    answer: item.answer,
+    sense: item.sense,
+  };
+  if (replacement !== undefined) payload.replacement = replacement;
+  try {
+    const res = await fetch("/api/synonyms/accepted", {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    renderAcceptedSynonyms(data.accepted_synonyms);
+    feedback.textContent = method === "PUT" ? "单词级答案已更新。" : "单词级答案已删除。";
+    feedback.className = "quiz-feedback good";
+  } catch (err) {
+    feedback.textContent = "操作失败：" + err;
+    feedback.className = "quiz-feedback bad";
+  }
+}
+
+function saveAcceptedSynonym(item, replacement) {
+  if (!replacement) {
+    const feedback = $("syn-feedback");
+    feedback.textContent = "确认答案不能为空。";
+    feedback.className = "quiz-feedback bad";
+    return;
+  }
+  changeAcceptedSynonym("PUT", item, replacement);
+}
+
+function deleteAcceptedSynonym(item) {
+  if (!window.confirm(`删除「${item.word}」的确认答案「${item.answer}」？`)) return;
+  changeAcceptedSynonym("DELETE", item);
+}
+
 async function loadSynonyms() {
   const info = $("syn-extra");
   if (!info) return;
@@ -1376,6 +1468,7 @@ async function loadSynonyms() {
     if (!res.ok) throw new Error("HTTP " + res.status);
     const d = await res.json();
     $("syn-text").value = d.text || "";
+    renderAcceptedSynonyms(d.accepted_synonyms);
     info.textContent =
       `内置 ${d.builtin_groups} 组，你自定义的 ${d.extra_groups} 组，合计 ${d.total_groups} 组在生效。`;
     const sem = $("sem-status");

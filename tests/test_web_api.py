@@ -164,6 +164,8 @@ def test_accept_turns_near_into_correct(client):
     assert len(profile["accepted_synonyms"]) == 1
     assert profile["accepted_synonyms"][0]["answer"] == "写地扯"
     assert profile["accepted_synonyms"][0]["sense"] == "写地址"
+    listed = client.get("/api/synonyms").get_json()["accepted_synonyms"]
+    assert {"word": "address", "answer": "写地扯", "sense": "写地址"} in listed
 
     repeated = client.post(
         "/api/answer", json={"id": wid, "answer": "写地扯"}
@@ -171,6 +173,28 @@ def test_accept_turns_near_into_correct(client):
     assert repeated["level"] == "synonym"
     assert repeated["correct"] is True
     assert repeated["recorded"] is True
+
+    edited = client.put(
+        "/api/synonyms/accepted",
+        json={
+            "word": "address",
+            "answer": "写地扯",
+            "sense": "写地址",
+            "replacement": "邮寄地址",
+        },
+    )
+    assert edited.status_code == 200
+    assert {"word": "address", "answer": "邮寄地址", "sense": "写地址"} in edited.get_json()[
+        "accepted_synonyms"
+    ]
+
+    deleted = client.delete(
+        "/api/synonyms/accepted",
+        json={"word": "address", "answer": "邮寄地址", "sense": "写地址"},
+    )
+    assert deleted.status_code == 200
+    assert deleted.get_json()["accepted_synonyms"] == []
+    assert get_word_memory("address")["accepted_synonyms"] == []
 
 
 def test_answer_text_is_logged(client):

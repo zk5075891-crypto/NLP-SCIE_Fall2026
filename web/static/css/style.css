@@ -935,6 +935,11 @@ button:focus-visible {
   resize: vertical;
 }
 
+.synonym-edit-field {
+  min-width: 150px;
+  margin-bottom: 0;
+}
+
 .field input:focus,
 .field textarea:focus {
   background: var(--card);

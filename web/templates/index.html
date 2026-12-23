@@ -369,6 +369,19 @@
             <button class="btn btn-primary" id="syn-save" type="button">保存并生效</button>
           </div>
           <div class="quiz-feedback" id="syn-feedback"></div>
+          <h3 class="sub-title">单词级确认答案</h3>
+          <p class="muted">
+            点「这个也算对」保存的答案只作用于对应单词。可修改答案或删除记录。
+          </p>
+          <p class="muted" id="syn-accepted-empty" hidden>目前没有单词级确认答案。</p>
+          <div class="table-wrap" id="syn-accepted-wrap" hidden>
+            <table class="table">
+              <thead>
+                <tr><th>单词</th><th>确认答案（可编辑）</th><th>对应释义</th><th>操作</th></tr>
+              </thead>
+              <tbody id="syn-accepted-body"></tbody>
+            </table>
+          </div>
         </section>
 
         <section class="card">

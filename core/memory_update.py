@@ -100,6 +100,63 @@ def remember_accepted_synonyms(word: str, answers: list[str], sense: str) -> dic
     return profile
 
 
+def edit_accepted_synonym(
+    word: str, answer: str, sense: str, replacement: str
+) -> bool:
+    """修改某个单词已确认的答案近义词。"""
+    profile = memory_store.get_word_memory(word)
+    if not profile:
+        return False
+    relations = profile.get("accepted_synonyms")
+    if not isinstance(relations, list):
+        return False
+
+    old_answer = normalize(answer)
+    normalized_sense = normalize(sense)
+    new_answer = normalize(replacement)
+    if not old_answer or not normalized_sense or not new_answer:
+        return False
+
+    for relation in relations:
+        if (
+            isinstance(relation, dict)
+            and normalize(relation.get("answer")) == old_answer
+            and normalize(relation.get("sense")) == normalized_sense
+        ):
+            relation["answer"] = new_answer
+            relation["ts"] = _now()
+            memory_store.upsert(memory_store.WORD_SCOPE, word, profile)
+            return True
+    return False
+
+
+def delete_accepted_synonym(word: str, answer: str, sense: str) -> bool:
+    """删除某个单词已确认的答案近义词。"""
+    profile = memory_store.get_word_memory(word)
+    if not profile:
+        return False
+    relations = profile.get("accepted_synonyms")
+    if not isinstance(relations, list):
+        return False
+
+    normalized_answer = normalize(answer)
+    normalized_sense = normalize(sense)
+    remaining = [
+        relation
+        for relation in relations
+        if not (
+            isinstance(relation, dict)
+            and normalize(relation.get("answer")) == normalized_answer
+            and normalize(relation.get("sense")) == normalized_sense
+        )
+    ]
+    if len(remaining) == len(relations):
+        return False
+    profile["accepted_synonyms"] = remaining
+    memory_store.upsert(memory_store.WORD_SCOPE, word, profile)
+    return True
+
+
 def update_global_profile(profile: dict, result: bool) -> dict:
     """更新全局档案（纯函数，返回更新后的 dict，由调用方落库）。"""
     updated = dict(profile)

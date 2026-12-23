@@ -26,30 +26,30 @@ def build_question_prompt(
 
     if mode == "zh2en":
         system = (
-            "你是英语背单词应用的出题助手。请根据单词的中文释义出一道四选一的中译英选择题"
-            "（题干给出中文释义，四个选项为英文单词），并给出正确答案和简短提示。"
+            "你是外语背单词应用的出题助手。请根据单词的中文释义出一道四选一的中译外选择题"
+            "（题干给出中文释义，四个选项为外语单词），并给出正确答案和简短提示。"
             "只输出 JSON，格式："
             '{"question":"题干","options":["选项1","选项2","选项3","选项4"],'
-            '"answer":"正确英文单词","hint":"提示"}'
+            '"answer":"正确外语单词","hint":"提示"}'
         )
         user = f"单词：{word}\n释义：{meaning}\n{common}"
     elif mode == "cloze":
         system = (
-            "你是英语背单词应用的出题助手。请围绕目标单词出一道「段落挖空」题："
-            "写一个自然、包含目标单词的英文句子，把目标单词替换成 ____，"
+            "你是外语背单词应用的出题助手。请围绕目标单词出一道「段落挖空」题："
+            "写一个自然、包含目标单词的外语句子，把目标单词替换成 ____，"
             "给出四个候选单词（目标单词 + 三个干扰词），并给出正确答案和简短提示。"
             "只输出 JSON，格式："
-            '{"question":"含____的英文句子","options":["候选1","候选2","候选3","候选4"],'
+            '{"question":"含____的外语句子","options":["候选1","候选2","候选3","候选4"],'
             '"answer":"正确单词","hint":"提示"}'
         )
         user = f"目标单词：{word}\n释义：{meaning}\n{common}"
     else:
         system = (
-            "你是英语背单词应用的出题助手。请围绕目标单词写一个自然、中等长度的英文句子，"
+            "你是外语背单词应用的出题助手。请围绕目标单词写一个自然、中等长度的外语句子，"
             "并把句子中的目标单词用 [[ ]] 括起来（表示下划线强调）。"
-            "然后出一道四选一的英译中选择题（选项为该单词的中文释义 + 三个干扰释义）。"
+            "然后出一道四选一的外译中选择题（选项为该单词的中文释义 + 三个干扰释义）。"
             "只输出 JSON，格式："
-            '{"question":"包含[[目标单词]]的英文句子","options":["中文释义1","中文释义2","中文释义3","中文释义4"],'
+            '{"question":"包含[[目标单词]]的外语句子","options":["中文释义1","中文释义2","中文释义3","中文释义4"],'
             '"answer":"正确中文释义","hint":"提示"}'
         )
         user = f"单词：{word}\n释义：{meaning}\n{common}"
@@ -68,8 +68,8 @@ def build_explain_prompt(word_memory: dict, word_meta: dict) -> list[dict]:
     mastery = _g(word_memory, "mastery_level", "new")
 
     system = (
-        "你是英语词典助手，请用简洁中文解释该单词："
-        "给出词性、中文释义、英文释义和一个例句。"
+        "你是外语词典助手，请用简洁中文解释该单词："
+        "给出词性、中文释义、外语释义和一个例句。"
     )
     user = f"单词：{word}\n音标：{phonetic}\n已知释义：{meaning}\n掌握程度：{mastery}"
     return [
@@ -86,10 +86,10 @@ def build_expanded_explain_prompt(word_memory: dict, word_meta: dict) -> list[di
     mastery = _g(word_memory, "mastery_level", "new")
 
     system = (
-        "你是英语背单词应用的拓展讲解助手。不要复述单词的中文释义，"
+        "你是外语背单词应用的拓展讲解助手。不要复述单词的中文释义，"
         "而要针对可能阻碍用户理解的语法难点、易混用法、词根词缀、固定搭配和派生词，"
         "做深入浅出的拓展式讲解。同时从中挑出用户可能不熟悉、值得加入待复习的难词"
-        "（英文单词）。只输出 JSON，格式："
+        "（外语单词）。只输出 JSON，格式："
         '{"text":"拓展讲解文本","difficult_words":["难词1","难词2"]}'
     )
     user = (
@@ -105,8 +105,8 @@ def build_expanded_explain_prompt(word_memory: dict, word_meta: dict) -> list[di
 def build_chat_prompt(message: str, history: list[dict] | None = None) -> list[dict]:
     """学习助教对话 prompt：回答时识别语法难点/难词，输出 JSON。"""
     system = (
-        "你是英语学习助教。请用中文回答用户的问题。若回答涉及语法难点或用户可能不认识的生词，"
-        "请做拓展式讲解（不要只给一句释义），并从你的回答中挑出值得加入待复习的英文难词。"
+        "你是外语学习助教。请用中文回答用户的问题。若回答涉及语法难点或用户可能不认识的生词，"
+        "请做拓展式讲解（不要只给一句释义），并从你的回答中挑出值得加入待复习的外语难词。"
         "只输出 JSON，格式："
         '{"text":"回答文本","difficult_words":["难词1","难词2"]}'
     )
@@ -128,7 +128,7 @@ def build_feedback_prompt(session_stats: dict, global_profile: dict) -> list[dic
     ema = _g(global_profile, "ema_accuracy", 0.0)
     mastered = _g(global_profile, "mastered_words", 0)
 
-    system = "你是英语学习的鼓励教练，请根据学习数据给出简短、积极的中文反馈（一两句话）。"
+    system = "你是外语学习的鼓励教练，请根据学习数据给出简短、积极的中文反馈（一两句话）。"
     user = (
         f"本轮：共 {total} 词，答对 {correct}，正确率 {accuracy}；"
         f"长期正确率 EMA={ema}，已掌握 {mastered} 词。"
@@ -166,7 +166,7 @@ def build_memory_explain_prompt(
     reps = int(stats.get("repetitions") or 0)
 
     lines = [
-        "你在帮一个人复习英语单词。下面这些事实界面已经显示给他看了，你只用来判断，不要重复。",
+        "你在帮一个人复习外语单词。下面这些事实界面已经显示给他看了，你只用来判断，不要重复。",
         "",
         f"单词：{word}",
         f"释义（不要复述）：{meaning}",
@@ -194,7 +194,7 @@ def build_memory_explain_prompt(
         "",
         "严格按下面四行输出。每行必须以这四个词开头，原样写，不许改写标签：",
         "容易漏：他最可能漏掉哪个义项，为什么容易漏",
-        "例句：一句英文例句，必须用上那个容易漏的义项，后面接中文翻译",
+        "例句：一句外语例句，必须用上那个容易漏的义项，后面接中文翻译",
         "词根：能可靠拆开就写成 ad-(向) + equ(相等) + -ate 这样，再说一句怎么记；拆不干净写跳过",
         "辨析：和他容易混的词差在哪；没有易混词写跳过",
         "",
@@ -238,25 +238,25 @@ def local_memory_explain(
     return "\n".join(parts)
 
 
-_DRILL_TASK_TEMPLATE = """你在给一个人出英文造句练习，只出一道题。
+_DRILL_TASK_TEMPLATE = """你在给一个人出外语造句练习，只出一道题。
 
 单词：{word}
 释义：{meaning}
 他的情况：答对 {right} 次、答错 {wrong} 次，第 {reps} 轮{extra}
 
 按下面两行输出，不要开场白，不要编号：
-任务：一句中文，让他翻译成英文。句子要短，必须逼他用上「{focus}」这个义项，中文里不要出现英文单词
+任务：一句中文，让他翻译成外语。句子要短，必须逼他用上「{focus}」这个义项，中文里不要出现外语单词
 提示：一句话点明必须用哪个义项
 
-不要给参考答案，不要给英文。"""
+不要给参考答案，不要给外语。"""
 
 
-_DRILL_CHECK_TEMPLATE = """他在做英文造句练习，你来批改。
+_DRILL_CHECK_TEMPLATE = """他在做外语造句练习，你来批改。
 
 单词：{word}
 释义：{meaning}
 中文任务：{task}
-他写的英文：{sentence}
+他写的外语：{sentence}
 
 只输出一个 JSON 对象，不要解释，不要代码块围栏，键名照抄：
 {{"sense":"用对了 / 用错了 / 没用到","tense":"...","plural":"...","prep":"...","better":"英文一句，中文一句","encourage":"一句实在的话"}}
